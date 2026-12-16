@@ -7,10 +7,10 @@ namespace PartyHud;
 /// game draws for it at its own slot order.</summary>
 internal sealed class NativePanel : IDisposable
 {
-    // Per-slot panel 0x1407ABC00; its four call sites in the field and town roots ignore the result, so a ret at entry
+    // Per-slot panel 0x140789710; its four call sites in the field and town roots ignore the result, so a ret at entry
     // skips only the drawing.
-    internal const string PanelSig = "?? 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ?? ?? 00 00 48 8D AC 24 80 00 00 00 66 44 0F 7F BD ?? ?? 00 00 44 0F 29 B5 ?? ?? 00 00 44 0F 29 AD ?? ?? 00 00 44 0F 29 A5 ?? ?? 00 00 44 0F 29 9D ?? ?? 00 00 44 0F 29 95 ?? ?? 00 00 44 0F 29 8D ?? ?? 00 00 44 0F 29 85 ?? ?? 00 00 0F 29 BD ?? ?? 00 00 0F 29 B5 ?? ?? 00 00 48 C7 85 ?? ?? 00 00 FE FF FF FF 44 0F 28 C3 4C 89 45 00 48 89 8D ?? ?? 00 00";
-    // "Disconnected" label 0x1407AF020, called by the field and town roots before the panel when identity +0x54 is 0.
+    internal const string PanelSig = "?? 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ?? ?? 00 00 48 8D AC 24 80 00 00 00 44 0F 29 BD ?? ?? 00 00 44 0F 29 B5 ?? ?? 00 00 44 0F 29 AD ?? ?? 00 00 44 0F 29 A5 ?? ?? 00 00 44 0F 29 9D ?? ?? 00 00 44 0F 29 95 ?? ?? 00 00 44 0F 29 8D ?? ?? 00 00 44 0F 29 85 ?? ?? 00 00 0F 29 BD ?? ?? 00 00 66 0F 7F B5 ?? ?? 00 00 48 C7 85 ?? ?? 00 00 FE FF FF FF 44 0F 28 C3 4C 89 45 00 48 89 8D ?? ?? 00 00";
+    // "Disconnected" label 0x14078DCA0, called by the field and town roots before the panel when identity +0x54 is 0.
     // Void, a nop follows both calls. mov r8d, 12 is the label length; its string is lea'd at LabelTextAt.
     internal const string LabelSig = "?? 41 57 41 56 41 55 41 54 56 57 53 48 81 EC E8 00 00 00 48 8D AC 24 80 00 00 00 0F 29 7D 50 0F 29 75 40 48 C7 45 38 FE FF FF FF 0F 28 F3 0F 28 FA 48 89 D7 48 89 CE 48 8D 99 ?? ?? ?? ?? C6 44 24 20 00 4C 8D 35 ?? ?? ?? ?? 48 8D 4D E0 41 B8 0C 00 00 00 4C 89 F2 49 89 D9 E8";
     internal const int LabelTextAt = 0x43;

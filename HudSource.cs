@@ -22,20 +22,20 @@ public struct Member
 /// <summary>Read-only view of the client's party status.</summary>
 public sealed class HudSource : IDisposable
 {
-    public const string BuildPinned = "0.1.758";
+    public const string BuildPinned = "0.1.825";
     // hud_draw entry; RCX is the HUD context H in fields, dungeons and towns.
     private const string HudDrawSig = "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 48 04 00 00 48 8D AC 24 80 00 00 00 44 0F 29 BD B0 03 00 00";
-    private const long HudDrawIda = 0x1406BD990;
+    private const long HudDrawIda = 0x1406E0450;
 
     private const int H_Members = 0x15A0, H_MemberCount = 0x15A8, MemberStride = 0x38;
     private const int H_Self = 0x2770;
-    private const int H_ExpEnabled = 0x52BA, H_Exp = 0x4EC8, ExpStride = 0x1C;
+    private const int H_ExpEnabled = 0x537C, H_Exp = 0x4F84, ExpStride = 0x1C;
     private const int E_Name = 0x08, E_NameLen = 0x10, E_Hp = 0x18, E_MaxHp = 0x1A, E_Sp = 0x1C, E_MaxSp = 0x1E, E_Cond = 0x20;
     private const int X_Tag = 0x00, X_Level = 0x12, X_Shown = 0x14;
     // Portrait textures: Vec of 0x38-byte entries; the face file name is a String at +0x08 cap / +0x10 ptr / +0x18 len.
-    // Buff timer bars: 15 bytes (condition bits 0x14..0x22), 255 = full. Own solo at H+0x52C6, members in the identity record +0x56.
+    // Buff timer bars: 15 bytes (condition bits 0x14..0x22), 255 = full. Own solo at H+0x5388, members in the identity record +0x56.
     // Identity +0x54 is a bool; the roots draw the game's "Disconnected" label when it is 0.
-    private const int H_TimersOn = 0x52B9, H_OwnTimers = 0x52C6, I_Connected = 0x54, I_Timers = 0x56, TimerBytes = 15;
+    private const int H_TimersOn = 0x537B, H_OwnTimers = 0x5388, I_Connected = 0x54, I_Timers = 0x56, TimerBytes = 15;
     internal const int H_IdentCap = 0xE58, H_Idents = 0xE60, H_IdentCount = 0xE68, IdentStride = 0xA8;
     private const int H_PortraitPtr = 0x2288, H_PortraitLen = 0x2290, PortraitStride = 0x38, E_Portrait = 0x30;
 

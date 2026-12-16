@@ -20,7 +20,7 @@ public sealed class CardPlate
     public const float PlateNameY = 15f, PlateHpY = 45f, PlateSpY = 71f, PlateVerbY = 101f;
     public const float PlateRowsY = 92f, PlateRowStep = 26f;
 
-    // Top-left of the game's card banner in the HUD canvas, before interaction_labels_scale H+0x50E0.
+    // Top-left of the game's card banner in the HUD canvas, before interaction_labels_scale H+0x51A0.
     public const float AnchorX = 35f, AnchorY = 96f, PromptY = 164f;
 
     private readonly NumberText _hpText = new(), _spText = new();

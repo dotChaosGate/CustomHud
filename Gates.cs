@@ -6,13 +6,15 @@ namespace PartyHud;
 /// snapshot of the HUD context H (bytes 0..Size).</summary>
 internal static class Gates
 {
-    public const int Size = 0x52D0;
-    public const int FreeA = 0x1D0, FreeB = 0x518;
-    public const int Info = 0x27A0, Alpha = 0x50AC;
+    public const int Size = 0x53A0;
+    public const int FreeA = 0x1D0, FreeB = 0x518, FreeC = 0x2DB0;
+    // Popup 0x14067F540 runs first in both roots and skips the whole HUD chain while H+0x2D08 != -2.
+    public const int Popup = 0x2D08;
+    public const int Info = 0x27A0, Alpha = 0x516C;
     // HUD-up byte, CardSig@2; player_interaction also tests it before cloning the target over the card.
-    public const int HudUp = 0x5147;
-    // Town player menu state u8, written by the menu input 0x1406CD920.
-    public const int MenuState = 0x383C;
+    public const int HudUp = 0x5207;
+    // Town player menu state u8, written by the menu input 0x1406F0400.
+    public const int MenuState = 0x38EC;
     public const byte MenuOpen = 0, ProfileView = 1, MenuClosed = 2;
 
     public static byte U8(ReadOnlySpan<byte> h, int o) => h[o];
@@ -22,87 +24,91 @@ internal static class Gates
 
     private const ulong None = ulong.MaxValue, NoneMinus2 = unchecked((ulong)-2);
 
-    // 0x140242F50.
+    public static bool PopupFree(ReadOnlySpan<byte> h) => U64(h, Popup) == NoneMinus2;
+
+    // 0x1403AFBC0.
     public static bool HudVisible(ReadOnlySpan<byte> h) =>
-        U8(h, HudUp) == 1 && U16(h, 0x5100) == 0 && U64(h, 0x180) == 0
-        && (U16(h, 0x50FA) == 0 || (U8(h, 0x3608) == 2 && U32(h, 0x3450) != uint.MaxValue));
+        U8(h, HudUp) == 1 && U16(h, 0x51C0) == 0 && U64(h, 0x180) == 0
+        && (U16(h, 0x51BA) == 0 || (U8(h, 0x36B8) == 2 && U32(h, 0x34F8) != uint.MaxValue));
 
-    // 0x1406CC540, also gate G of the shop and NPC prompts.
+    // 0x1406EF000, also gate G of the shop and NPC prompts.
     public static bool InteractionFree(ReadOnlySpan<byte> h) =>
-        U16(h, 0x50FA) == 0 && U8(h, 0x52C2) == 0xFF && U8(h, 0x41A0) == 0xFF && U64(h, 0x3360) == None
-        && U64(h, 0x3320) == None && U8(h, 0x5108) == 0xFF && U8(h, 0x3608) == 2 && U32(h, 0x3450) == uint.MaxValue
-        && U32(h, FreeA) == 2 && U64(h, 0x2D08) == NoneMinus2 && U32(h, FreeB) == 2 && U64(h, 0x1810) == None
-        && U16(h, 0x5100) == 0 && U64(h, 0x180) == 0 && U32(h, 0x2CEC) == 0 && U64(h, 0x15C8) == 0;
+        U16(h, 0x51BA) == 0 && U8(h, 0x5384) == 0xFF && U8(h, 0x4250) == 0xFF && U64(h, 0x3408) == None
+        && U64(h, 0x33C8) == None && U8(h, 0x51C8) == 0xFF && U8(h, 0x36B8) == 2 && U32(h, 0x34F8) == uint.MaxValue
+        && U32(h, FreeA) == 2 && U64(h, FreeC) == NoneMinus2 && U64(h, Popup) == NoneMinus2 && U32(h, FreeB) == 2
+        && U64(h, 0x1810) == None && U16(h, 0x51C0) == 0 && U64(h, 0x180) == 0 && U32(h, 0x2CEC) == 0 && U64(h, 0x15C8) == 0;
 
-    /// <summary>The field root calls the target window this frame (0x1402085D7 or 0x140208A9B) with a visible alpha.</summary>
+    /// <summary>The field root calls the target window this frame (0x140378626 or 0x140378A89) with a visible alpha.</summary>
     public static bool WindowShown(ReadOnlySpan<byte> h) =>
-        U64(h, Info) != None && U32(h, Alpha) is > 0 and <= 0x80 && (WindowPath1(h) || WindowPath2(h));
+        PopupFree(h) && U64(h, Info) != None && U32(h, Alpha) is > 0 and <= 0x80 && (WindowPath1(h) || WindowPath2(h));
 
-    // 0x140208522..0x140208563, while the HUD check passes.
+    // 0x140378571..0x1403785B2, while the HUD check passes.
     public static bool WindowPath1(ReadOnlySpan<byte> h)
     {
         if (!HudVisible(h) || U64(h, Info) == None)
             return false;
-        if (U8(h, 0x3608) != 2 || U32(h, 0x3450) != uint.MaxValue)
+        if (U8(h, 0x36B8) != 2 || U32(h, 0x34F8) != uint.MaxValue)
             return true;
         if (!InteractionFree(h))
             return false;
-        return U16(h, Info + 0x34) == 0 || (U32(h, 0x50B0) == 0 && (U8(h, 0x5283) & 1) != 0);
+        return U16(h, Info + 0x34) == 0 || (U32(h, 0x5170) == 0 && (U8(h, 0x5344) & 1) != 0);
     }
 
-    // 0x1402089EA..0x140208A9B: skill-target selection while the HUD check fails. The handlers before it are not
+    // 0x1403789E8..0x140378A89: skill-target selection while the HUD check fails. The handlers before it are not
     // mirrored, so this errs toward drawing.
     public static bool WindowPath2(ReadOnlySpan<byte> h) =>
-        !HudVisible(h) && U64(h, Info) != None && U64(h, 0x180) == 0 && U16(h, 0x5100) == 0
-        && (U16(h, 0x50FA) != 0 || U32(h, 0x3450) != uint.MaxValue) && U8(h, 0x3608) != 2
-        && (U64(h, 0x1668) == None || (U8(h, 0x512E) & 1) != 0);
+        !HudVisible(h) && U64(h, Info) != None && U64(h, 0x180) == 0 && U16(h, 0x51C0) == 0
+        && (U16(h, 0x51BA) != 0 || U32(h, 0x34F8) != uint.MaxValue) && U8(h, 0x36B8) != 2
+        && (U64(h, 0x1668) == None || (U8(h, 0x51EE) & 1) != 0);
 
-    /// <summary>The H tests both roots pass before the ally-target list call (field 0x140208705..0x1402089F7, town
-    /// 0x1406B2B3F..0x1406B2EFA, same order). HudVisible is not one: the roots keep it only to skip the second target
-    /// window call. The handlers 0x14066EF60 and 0x14065EC60 before them are not mirrored, so this errs toward drawing.</summary>
+    /// <summary>The H tests both roots pass before the ally-target list call (field 0x140378742..0x1403789F9, town
+    /// 0x1406D57EA..0x1406D5AF5, same order). HudVisible is not one: the roots keep it only to skip the second target
+    /// window call. The handlers 0x1406916B0 and 0x1406810F0 before them are not mirrored, so this errs toward drawing.</summary>
     public static bool ListShown(ReadOnlySpan<byte> h)
     {
         var pick = U32(h, TargetListSource.H_Pick);
-        return (pick == uint.MaxValue || (pick & ~1u) != 6) && U8(h, TargetListSource.H_Queue) == 0xFF && U64(h, TargetListSource.H_Busy) == 0 && U16(h, 0x5100) == 0
-            && (U16(h, 0x50FA) != 0 || pick != uint.MaxValue) && U8(h, TargetListSource.H_State) != TargetListSource.StateNone
+        return PopupFree(h) && (pick == uint.MaxValue || (pick & ~1u) != 6) && U8(h, TargetListSource.H_Queue) == 0xFF && U64(h, TargetListSource.H_Busy) == 0
+            && U16(h, 0x51C0) == 0 && (U16(h, 0x51BA) != 0 || pick != uint.MaxValue) && U8(h, TargetListSource.H_State) != TargetListSource.StateNone
             && (U64(h, TargetListSource.H_Shortcut) == None || (U8(h, TargetListSource.H_ShortcutFlag) & 1) != 0);
     }
 
-    // player_interaction 0x1406CC600 first exits, before the menu state is read.
-    public static bool InteractionReady(ReadOnlySpan<byte> h) => U32(h, 0x50B0) == 0 && (U8(h, 0x5283) & 1) != 0;
+    // player_interaction 0x1406EF0D0 first exits, before the menu state is read.
+    public static bool InteractionReady(ReadOnlySpan<byte> h) => U32(h, 0x5170) == 0 && (U8(h, 0x5344) & 1) != 0;
 
-    // Past these, menu and prompt states scan the H+0xC78 list for the id at H+0x5137.
-    public static bool CardEarly(ReadOnlySpan<byte> h) => InteractionReady(h) && U8(h, 0x5136) == 1;
+    // Past these, menu and prompt states scan the H+0xC78 list for the id at H+0x51F7.
+    public static bool CardEarly(ReadOnlySpan<byte> h) => InteractionReady(h) && U8(h, 0x51F6) == 1;
 
-    /// <summary>Town root before the prompt chain: H+0x28 != 1 and no Yes/No box H+0x150 (0x1406B24DD / 0x1406B2500),
-    /// no dialogue (0x1406B2589), trade 0x1406C5D40 idle and player_interaction returning false (it returns true in its
+    /// <summary>Town root before the prompt chain: no popup, H+0x28 != 1 and no Yes/No box H+0x150 (0x1406D524D), no
+    /// dialogue (0x1406D52F8), trade 0x1406E8820 idle and player_interaction returning false (it returns true in its
     /// menu or profile view with a matching player).</summary>
     public static bool ChainFree(ReadOnlySpan<byte> h, bool playerMenu) =>
-        U32(h, 0x28) != 1 && U8(h, 0x150) == 0 && U64(h, 0x3248) == NoneMinus2 && U64(h, 0x1AC0) == None && TradeIdle(h) && !playerMenu;
+        PopupFree(h) && U32(h, 0x28) != 1 && U8(h, 0x150) == 0 && U64(h, 0x32F0) == NoneMinus2 && U64(h, 0x1AC0) == None
+        && TradeIdle(h) && !playerMenu;
 
-    // 0x1406C5DC3: idle when H+0x1BE0 is None or bit 0 of H+0x2279 is set.
+    // 0x1406E88A3: idle when H+0x1BE0 is None or bit 0 of H+0x2279 is set.
     public static bool TradeIdle(ReadOnlySpan<byte> h) => U64(h, 0x1BE0) == None || (U8(h, 0x2279) & 1) != 0;
 
     /// <summary>player_interaction's prompt state, which draws "(button) : Interact", given a matching eligible entry.</summary>
     public static bool InteractShown(ReadOnlySpan<byte> h) =>
         CardEarly(h) && U8(h, MenuState) == MenuClosed && ChainFree(h, false) && InteractionFree(h);
 
-    /// <summary>The prompt-state player card is drawn (card body call at 0x1406CCBC2), given a matching eligible entry.</summary>
+    /// <summary>The prompt-state player card is drawn (card body call at 0x1406EF6A0), given a matching eligible entry.</summary>
     public static bool CardShown(ReadOnlySpan<byte> h) => InteractShown(h) && U8(h, HudUp) == 0;
 
-    // Chaos Gate card: town root path to its call at 0x1406B2D0A, then the bool gate 0x14022B510.
+    // Chaos Gate card: town root path to its call at 0x1406D5959, then the bool gate 0x140397650.
     public static bool GateCard(ReadOnlySpan<byte> h)
     {
-        if (!(U32(h, FreeB) == 2 || U64(h, 0x528) == None) || U64(h, 0x1810) != None || U8(h, 0x4108) != 0xFF || U8(h, 0x4080) != 0xFF)
+        if (!PopupFree(h) || !(U32(h, FreeB) == 2 || U64(h, 0x528) == None) || U64(h, 0x1810) != None || U8(h, 0x41B8) != 0xFF
+            || U8(h, 0x4130) != 0xFF)
             return false;
-        var pick = U32(h, 0x3450);
+        var pick = U32(h, 0x34F8);
         if (pick != uint.MaxValue && (pick & ~1u) == 6)
             return false;
-        if (U8(h, 0x5108) != 0xFF || U64(h, 0x180) != 0)
+        if (U8(h, 0x51C8) != 0xFF || U64(h, 0x180) != 0)
             return false;
-        return (int)U32(h, 0x50A0) > 0 && U16(h, 0x50FA) == 0 && U8(h, 0x52C2) == 0xFF && U8(h, 0x41A0) == 0xFF
-               && U64(h, 0x3360) == None && U64(h, 0x3320) == None
-               && (U16(h, 0x5100) == 0 || U8(h, 0x52C0) == 0);
+        return (int)U32(h, 0x515C) > 0 && U16(h, 0x51BA) == 0 && U8(h, 0x5384) == 0xFF && U8(h, 0x4250) == 0xFF
+               && U64(h, 0x3408) == None && U64(h, 0x33C8) == None
+               && (U16(h, 0x51C0) == 0 || U8(h, 0x5382) == 0);
     }
 }
 

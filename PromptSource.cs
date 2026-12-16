@@ -15,10 +15,10 @@ public struct PromptView
 /// <summary>Town interaction prompts: shop, NPC talk and Chaos Gate.</summary>
 public sealed class PromptSource
 {
-    // Shop label table: match + 27 + disp32@23 = 4 x {ptr, len}; disp32@3 = H+0x5103 shop type.
+    // Shop label table: match + 27 + disp32@23 = 4 x {ptr, len}; disp32@3 = H+0x51C3 shop type.
     internal const string ShopTableSig = "0F B6 81 ?? ?? ?? ?? 0F B6 C0 3C 03 77 ?? 4D 89 C1 C1 E0 04 4C 8D 05 ?? ?? ?? ??";
-    internal const int H_ShopType = 0x5103;
-    private const int H_ShopShown = 0x5102, H_NpcLabel = 0x43A8, H_GateAlpha = 0x50A0, H_WarpMenu = 0x5100;
+    internal const int H_ShopType = 0x51C3;
+    private const int H_ShopShown = 0x51C2, H_NpcLabel = 0x4458, H_GateAlpha = 0x515C, H_WarpMenu = 0x51C0;
     private const int MaxLabel = 64;
     internal const string Talk = ": Talk", Investigate = ": Investigate", Interact = ": Interact", ChaosGate = "Chaos Gate";
 

@@ -22,7 +22,9 @@ internal sealed class LayoutCheck
         ("partyhud-layout-list", ListSig, 36, TargetSource.H_List + 8),
         ("partyhud-layout-list", ListSig, 24, TargetSource.H_List + 0x10),
         ("partyhud-layout-free", FreeSig, 21, Gates.FreeA),
-        ("partyhud-layout-free", FreeSig, 43, Gates.FreeB),
+        ("partyhud-layout-free", FreeSig, 33, Gates.FreeC),
+        ("partyhud-layout-free", FreeSig, 43, Gates.Popup),
+        ("partyhud-layout-free", FreeSig, 57, Gates.FreeB),
         ("partyhud-layout-idents", IdentSig, 3, HudSource.H_IdentCap),
         ("partyhud-layout-idents", IdentSig, 13, HudSource.H_Idents),
         ("partyhud-layout-idents", IdentSig, 20, HudSource.H_IdentCount),
@@ -40,14 +42,14 @@ internal sealed class LayoutCheck
         ("partyhud-layout-listbusy", TargetListSource.BusySig, 3, TargetListSource.H_Busy),
     };
 
-    // player_interaction 0x1406CC652: menu state, profile id, then the H+0xC78 player list.
+    // player_interaction 0x1406EF122: menu state, profile id, then the H+0xC78 player list.
     internal const string ListSig = "44 0F B6 AB ?? ?? ?? ?? 4C 8D B3 ?? ?? ?? ?? 41 F6 C5 01 74 ?? 48 8B 8B ?? ?? ?? ?? 48 85 C9 74 ?? 48 8B 83 ?? ?? ?? ?? 48 69 C9 A8 00 00 00";
-    // Field root 0x140207D53: the identity list test before the "Disconnected" label (cap, ptr, len).
-    internal const string IdentSig = "48 83 BF ?? ?? ?? ?? FF 74 ?? 48 8B 87 ?? ?? ?? ?? 4C 3B B7 ?? ?? ?? ?? 0F 93 C1 48 85 C0 0F 94 C2 08 CA 74 ?? 45 31 E4 EB";
-    // 0x140207D80: record stride, then the connected bool at +0x54 (a literal here, so a move fails the scan).
-    internal const string IdentFlagSig = "49 69 CE A8 00 00 00 44 0F B6 64 08 54 41 80 F4 01";
-    // player_interaction 0x1406CC7DC: the idle tests Gates.InteractionFree mirrors.
-    internal const string FreeSig = "80 BB ?? ?? ?? ?? 02 75 ?? 83 BB ?? ?? ?? ?? FF 75 ?? 48 8B 8B ?? ?? ?? ?? 83 F9 02 75 ?? 48 83 BB ?? ?? ?? ?? FE 75 ?? 48 8B 8B ?? ?? ?? ?? 83 F9 02";
+    // Field root 0x140377D93: the identity list test before the "Disconnected" label (cap, ptr, len).
+    internal const string IdentSig = "48 83 BF ?? ?? ?? ?? FF 74 ?? 48 8B 87 ?? ?? ?? ?? 4C 3B B7 ?? ?? ?? ?? 0F 93 C1 48 85 C0 0F 94 C2 08 CA 74 ?? 45 31 ?? EB";
+    // 0x140377DC0: record stride, then the connected bool at +0x54 (a literal here, so a move fails the scan).
+    internal const string IdentFlagSig = "49 69 CE A8 00 00 00 44 0F B6 ?? 08 54 41 80 ?? 01";
+    // player_interaction 0x1406EF2AC: the idle tests Gates.InteractionFree mirrors.
+    internal const string FreeSig = "80 BB ?? ?? ?? ?? 02 75 ?? 83 BB ?? ?? ?? ?? FF 75 ?? 48 8B 8B ?? ?? ?? ?? 83 F9 02 75 ?? 48 83 BB ?? ?? ?? ?? FE 75 ?? 48 83 BB ?? ?? ?? ?? FE 0F 85 ?? ?? ?? ?? 48 8B 8B ?? ?? ?? ?? 83 F9 02";
 
     private readonly PluginContext _ctx;
     private int _next;

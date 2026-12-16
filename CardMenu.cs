@@ -4,19 +4,19 @@ using ChaosGate;
 
 namespace PartyHud;
 
-/// <summary>The town player card's menu (player_interaction 0x1406CC600, menu state): four rows, their grey state, cursor
-/// and fade. Rows follow the game's row builder 0x1406CC0F0 from list membership by player id only.</summary>
+/// <summary>The town player card's menu (player_interaction 0x1406EF0D0, menu state): four rows, their grey state, cursor
+/// and fade. Rows follow the game's row builder 0x1406EEBB0 from list membership by player id only.</summary>
 public sealed class CardMenuSource
 {
     // Label base = match + 7 + disp32@3; the ten labels follow it back to back without terminators.
     public const string LabelSig = "48 8D 0D ?? ?? ?? ?? 48 89 8D ?? ?? ?? ?? 84 C0 74 ?? B8 09 00 00 00";
-    // Input handler 0x1406CD920 loads the menu block, then closes it: disp32 @3 id lo, @10 id hi, @17 cursor, @24 alpha,
+    // Input handler 0x1406F0400 loads the menu block, then closes it: disp32 @3 id lo, @10 id hi, @17 cursor, @24 alpha,
     // @31 state load, @37 state store.
     public const string InputStateSig = "4C 8B A1 ?? ?? ?? ?? 4C 8B B9 ?? ?? ?? ?? 48 8B 99 ?? ?? ?? ?? 44 8B B1 ?? ?? ?? ?? 0F B6 B9 ?? ?? ?? ?? C6 81 ?? ?? ?? ?? 02";
-    // Draw menu branch 0x1406CCEBD: disp32 @2 state, @15 alpha.
+    // Draw menu branch 0x1406EF99B: disp32 @2 state, @15 alpha.
     public const string DrawStateSig = "80 BB ?? ?? ?? ?? 02 0F 84 ?? ?? ?? ?? 8B 9B ?? ?? ?? ?? 48 8D 8D ?? ?? ?? ?? 4C 89 F2 E8 ?? ?? ?? ?? 90 31 C0 41 BE 48 48 48 00 F3 0F 10 35 ?? ?? ?? ??";
 
-    public const int H_State = Gates.MenuState, H_MenuId = 0x3720, H_Cursor = 0x3730, H_Alpha = 0x3838, H_Target = 0x5137;
+    public const int H_State = Gates.MenuState, H_MenuId = 0x37D0, H_Cursor = 0x37E0, H_Alpha = 0x38E8, H_Target = 0x51F7;
     public const int RowCount = 4, MaxList = 1024;
     private const double Hold = 0.2;
 
@@ -114,9 +114,9 @@ public sealed class CardMenuSource
     public static bool Decide(ReadOnlySpan<byte> h, bool eligible, ReadFn read, Span<Label> labels, Span<bool> enabled)
     {
         var id = h.Slice(H_Target, 16);
-        // Rows 0, 2 and 3 are inline in the draw and test bit 0 of H+0x5283; row 1 comes from the row builder, which tests the byte.
-        var e = Gates.U32(h, 0x50B0) == 0 && (Gates.U8(h, 0x5283) & 1) != 0 && eligible;
-        var e1 = Gates.U32(h, 0x50B0) == 0 && Gates.U8(h, 0x5283) != 0 && eligible;
+        // Rows 0, 2 and 3 are inline in the draw and test bit 0 of H+0x5344; row 1 comes from the row builder, which tests the byte.
+        var e = Gates.U32(h, 0x5170) == 0 && (Gates.U8(h, 0x5344) & 1) != 0 && eligible;
+        var e1 = Gates.U32(h, 0x5170) == 0 && Gates.U8(h, 0x5344) != 0 && eligible;
         var party = (long)Gates.U64(h, H_PartyTag) != -1;
 
         int m;
@@ -141,7 +141,7 @@ public sealed class CardMenuSource
         if ((m = In(h, IncomingInvites, id, read)) < 0)
             return false;
         if (m == 1)
-            (labels[1], enabled[1]) = (Label.AcceptInvite, e1 && (Gates.U8(h, 0x52B3) & 1) == 0 && Gates.U8(h, 0x52BE) == 0);
+            (labels[1], enabled[1]) = (Label.AcceptInvite, e1 && (Gates.U8(h, 0x5375) & 1) == 0 && Gates.U8(h, 0x5380) == 0);
         else
         {
             m = party ? In(h, PartyRecords, id, read) : 0;
@@ -157,8 +157,8 @@ public sealed class CardMenuSource
                     (labels[1], enabled[1]) = (Label.InviteSent, false);
                 else
                 {
-                    // 0x1406A5D70 for a target in none of the invite, party or sent lists.
-                    var ok = e1 && Gates.U8(h, 0x52B3) == 0 && Gates.U16(h, 0x50E4) == 0 && Gates.U8(h, 0x52BE) != 2
+                    // 0x1406C8AE0 for a target in none of the invite, party or sent lists.
+                    var ok = e1 && Gates.U8(h, 0x5375) == 0 && Gates.U16(h, 0x51A4) == 0 && Gates.U8(h, 0x5380) != 2
                              && (!party || Gates.U64(h, PartyRecords.Ptr + 8) <= 2);
                     if (ok)
                     {

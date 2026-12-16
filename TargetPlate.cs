@@ -283,7 +283,7 @@ internal sealed class TargetPlate
 /// <summary>"cur/max" or single-number strings, built again only when a value changes.</summary>
 internal sealed class NumberText
 {
-    // Target window 0x14078E340: max HP >= 10000 prints each value's last 4 digits through the table at 0x14362A610.
+    // Target window 0x1407F5520: max HP >= 10000 prints each value's last 4 digits through the table at 0x1436FB458.
     public const int MaskFrom = 10000;
     private const string MaskDigits = "01*#4>67%:";
 

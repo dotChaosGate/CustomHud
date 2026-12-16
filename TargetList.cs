@@ -4,31 +4,31 @@ using ChaosGate;
 namespace PartyHud;
 
 /// <summary>The game's ally-target list (skill "Select target."), read from H for the plugin's own plate. The game keeps its input:
-/// the handler 0x140677E50 moves the cursor and never reads what the draw function produces.</summary>
+/// its input handler moves the cursor and never reads what the draw function produces.</summary>
 public sealed class TargetListSource
 {
-    // Draw function 0x140676110 (rcx H, rdx draw ctx, r8 renderer): void; its only H write is the shared cursor easing at H+0x4838, which input handlers reset. A nop follows both root calls.
-    internal const string DrawSig = "?? 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 18 02 00 00 48 8D AC 24 80 00 00 00 44 0F 29 8D 80 01 00 00 44 0F 29 85 70 01 00 00 0F 29 BD 60 01 00 00 0F 29 B5 50 01 00 00 48 C7 85 48 01 00 00 FE FF FF FF 49 89 D4 49 89 CE 49 8B 80 98 01 00 00";
-    // Its state test at entry + GateAt: H+0x3450, H+0x3458, state u8 H+0x3608 (2 = none), cursor u64 H+0x3600,
+    // Draw function 0x140698A00 (rcx H, rdx draw ctx, r8 renderer): void; its only H write is the shared cursor easing at H+0x48E8, which input handlers reset. A nop follows both root calls.
+    internal const string DrawSig = "?? 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 18 02 00 00 48 8D AC 24 80 00 00 00 44 0F 29 8D 80 01 00 00 44 0F 29 85 70 01 00 00 0F 29 BD 60 01 00 00 0F 29 B5 50 01 00 00 48 C7 85 48 01 00 00 FE FF FF FF 49 89 D4 49 89 CE 49 8B 80 ?? ?? ?? ??";
+    // Its state test at entry + GateAt: H+0x34F8, H+0x3500, state u8 H+0x36B8 (2 = none), cursor u64 H+0x36B0,
     // list len H+0x8E8 and ptr H+0x8E0; entries are 0x28 bytes (lea rax,[rax+rax*4] then *8), kind i32 at +0x18.
     internal const string GateSig = "41 8B 86 ?? ?? ?? ?? 83 F8 FF 74 ?? 89 C2 83 EA 03 B9 01 00 00 00 0F 43 CA 8D 51 FE 83 FA 04 72 ?? 85 C9 75 ?? 41 8B 86 ?? ?? ?? ?? 83 F8 FF 75 ?? EB ?? 41 80 BE ?? ?? ?? ?? 02 74 ?? 49 8B 86 ?? ?? ?? ?? 49 3B 86 ?? ?? ?? ?? 73 ?? 49 8B 8E ?? ?? ?? ?? 48 8D 04 80 8B 44 C1 18";
     internal const int GateAt = 0xC2, GateStateAt = 54, GateCursorAt = 64, GateCountAt = 71, GateListAt = 80;
-    // Frame alpha (0x1406762BD) and text alpha (0x14067662C), 0..0x80.
+    // Frame alpha (0x140698BAD) and text alpha (0x140698F1C), 0..0x80.
     internal const string AlphaSig = "41 8B 86 ?? ?? ?? ?? 89 85 BC 00 00 00 0F 28 05";
     internal const string TextAlphaSig = "41 8B 86 ?? ?? ?? ?? 85 C0 B9 00 00 00 00 0F 4E C1 88 85 27 01 00 00";
-    // Field root 0x1402089EA: the shortcut HUD takes the frame instead while H+0x1668 is set and bit 0 of H+0x512E is clear.
+    // Field root 0x1403789E8: the shortcut HUD takes the frame instead while H+0x1668 is set and bit 0 of H+0x51EE is clear.
     internal const string ShortcutSig = "48 83 BF ?? ?? ?? ?? FF 74 ?? F6 87 ?? ?? ?? ?? 01 75 ?? 48 8D 55 D0";
-    // Field root chain before the list: H+0x3450 (6 or 7 branches away) at 0x140208705, H+0x5108 == 0xFF at 0x140208744,
-    // H+0x180 == 0 at 0x140208794.
-    internal const string PickSig = "8B 87 ?? ?? ?? ?? 83 F8 FF 74 ?? 83 E0 FE 83 F8 06 75";
-    internal const string QueueSig = "0F B6 87 ?? ?? ?? ?? 80 BF ?? ?? ?? ?? FF 0F 95 C1 3C FF 0F 94 C2 84 D1";
-    internal const string BusySig = "48 83 BF ?? ?? ?? ?? 00 0F 84 ?? ?? ?? ?? 48 8D 55 D0 48 89 F9 4C 8B 85 ?? ?? ?? ?? E8";
-    internal const int H_Pick = 0x3450, H_Queue = 0x5108, H_Busy = 0x180;
-    // Row name (0x14067666D): ptr at entry +0x08, length at +0x10. Literal offsets, so a change fails the scan.
+    // Field root chain before the list: H+0x34F8 (6 or 7 branches away) at 0x140378742, H+0x51C8 == 0xFF at 0x14037877D,
+    // H+0x180 == 0 at 0x1403787C5.
+    internal const string PickSig = "8B 87 ?? ?? ?? ?? 83 F8 FF 74 ?? 83 E0 FE 83 F8 06 75 ?? 48 8D 55 D0 48 89 F9 49 89 F0 E8";
+    internal const string QueueSig = "0F B6 87 ?? ?? ?? ?? 80 BF ?? ?? ?? ?? FF 0F 95 C1 3C FF 0F 94 C2 84 D1 74 ?? 83 BF ?? ?? ?? ?? 00 74 ?? 48 8D 55 D0";
+    internal const string BusySig = "48 83 BF ?? ?? ?? ?? 00 0F 84 ?? ?? ?? ?? 48 8D 55 D0 48 89 F9 49 89 F0 E8";
+    internal const int H_Pick = 0x34F8, H_Queue = 0x51C8, H_Busy = 0x180;
+    // Row name (0x140698F5D): ptr at entry +0x08, length at +0x10. Literal offsets, so a change fails the scan.
     internal const string NameSig = "48 8B 56 08 4C 8B 46 10 48 8B 85 ?? ?? ?? ?? 48 89 44 24 20 48 8D 4D ?? 4D 89 F9 E8";
 
-    internal const int H_State = 0x3608, H_Cursor = 0x3600, H_List = 0x8E0, H_Count = 0x8E8;
-    internal const int H_Alpha = 0x4F28, H_TextAlpha = 0x4F2C, H_Shortcut = 0x1668, H_ShortcutFlag = 0x512E;
+    internal const int H_State = 0x36B8, H_Cursor = 0x36B0, H_List = 0x8E0, H_Count = 0x8E8;
+    internal const int H_Alpha = 0x4FE4, H_TextAlpha = 0x4FE8, H_Shortcut = 0x1668, H_ShortcutFlag = 0x51EE;
     internal const byte StateNone = 2;
     private const int EntrySize = 0x28, E_Name = 0x08, E_NameLen = 0x10, MaxRows = 8, MaxName = 64;
 

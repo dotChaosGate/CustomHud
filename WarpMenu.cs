@@ -4,7 +4,7 @@ using ChaosGate;
 
 namespace PartyHud;
 
-/// <summary>Main list of the town Chaos Gate warp menu (0x140662AA0).</summary>
+/// <summary>Main list of the town Chaos Gate warp menu (0x1406851F0).</summary>
 public sealed class WarpMenuSource
 {
     // Mode switch on H+disp32@3: table = match + 31 + disp32@27; mode 0 starts at match + 40 and leaves through the
@@ -13,8 +13,8 @@ public sealed class WarpMenuSource
     internal const int ModeDispAt = 3, ListDispAt = 43;
     // Row labels: i32 offsets from their own table at match + 7 + disp32@3, u64 lengths at match + 14 + disp32@10.
     private const string LabelSig = "4C 8D 3D ?? ?? ?? ?? 4C 8D 25 ?? ?? ?? ?? F3 0F 10 35 ?? ?? ?? ?? 4C 8D 2D ?? ?? ?? ??";
-    internal const int H_Mode = 0x52C0, H_List = 0x2670;
-    private const int H_Items = 0x2678, H_ItemCount = 0x2680, H_Cursor = 0x4950, H_Alpha = 0x50A4;
+    internal const int H_Mode = 0x5382, H_List = 0x2670;
+    private const int H_Items = 0x2678, H_ItemCount = 0x2680, H_Cursor = 0x4A00, H_Alpha = 0x5160;
     private const int LabelCount = 5, MaxRows = 8;
 
     private readonly PluginContext _ctx;
@@ -50,7 +50,7 @@ public sealed class WarpMenuSource
             return;
         Ok = true;
         var alpha = Math.Clamp((int)Gates.U32(hud, H_Alpha), 0, 0x80);
-        if (Gates.U8(hud, H_Mode) != 0 || (long)Gates.U64(hud, H_List) == -1 || alpha == 0)
+        if (!Gates.PopupFree(hud) || Gates.U8(hud, H_Mode) != 0 || (long)Gates.U64(hud, H_List) == -1 || alpha == 0)
             return;
         var n = (long)Gates.U64(hud, H_ItemCount);
         var ptr = (nint)Gates.U64(hud, H_Items);
@@ -76,10 +76,10 @@ public sealed class WarpMenuSource
         Visible = true;
     }
 
-    // Same tests the game makes before drawing a row white (0x140662FEA).
+    // Same tests the game makes before drawing a row white (0x14068573A).
     private static bool RowEnabled(ReadOnlySpan<byte> h, int label) => label switch
     {
-        0 or 1 => Gates.U64(h, 0x4938) != 0 && Gates.U8(h, 0x514F) != 0,
+        0 or 1 => Gates.U64(h, 0x49E8) != 0 && Gates.U8(h, 0x5210) != 0,
         2 => (long)Gates.U64(h, 0x2698) != -1 && Gates.U64(h, 0x26A8) != 0,
         3 => (long)Gates.U64(h, 0x2698) != -1 && Gates.U64(h, 0x26C0) != 0,
         _ => Gates.U64(h, 0xA58) != 0,

@@ -5,7 +5,7 @@ namespace PartyHud;
 /// <summary>Moves the client's shortcut HUD (bottom right) up so a third party plate does not cover it.</summary>
 internal sealed class SkillList : IDisposable
 {
-    // Shortcut HUD 0x1406DC060, canvas 512x448. Row y values sit in a private .rdata table; the L1 glyph,
+    // Shortcut HUD 0x1406FEB50, canvas 512x448. Row y values sit in a private .rdata table; the L1 glyph,
     // "Set N" and "x 2" text use code immediates. Screen move = source move * shortcut_scale.
     private const string GlyphSig = "48 B8 ?? ?? ?? ?? 00 00 80 41 48 89 85 ?? ?? ?? ?? C7 85 ?? ?? ?? ?? 00 00 00 C1 41 83 FC 04";
     private const string SetTextSig = "4C 89 64 24 28 C7 44 24 38 80 80 80 00 C7 44 24 20 ?? ?? ?? ?? 66 0F 6E 1D";

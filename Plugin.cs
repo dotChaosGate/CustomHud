@@ -49,8 +49,8 @@ public sealed class Plugin : IChaosPlugin
     private readonly AspectSetting _aspect = new();
     private readonly HideGate _partyGate = new(), _targetGate = new(), _talkGate = new(), _gateGate = new(), _cursorGate = new(), _menuGate = new();
     private readonly HideGate _cardMenuGate = new(), _listGate = new();
-    // From the H snapshot: interaction_labels_scale, the widescreen flag H+0x52B7, card menu state closed.
-    private const int H_LabelsScale = 0x50E0;
+    // From the H snapshot: interaction_labels_scale, the widescreen flag H+0x5379, card menu state closed.
+    private const int H_LabelsScale = 0x51A0;
     private float _hudScale = 0.9f;
     private float _pingLine = PingFontSize;
     private byte _hudWide;

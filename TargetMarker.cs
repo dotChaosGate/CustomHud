@@ -9,7 +9,7 @@ public enum MarkerKind : byte { None, Player, Npc, Shop, Gate, Enemy, FieldNpc, 
 
 public delegate int ReadFn(nint addr, Span<byte> dest);
 
-/// <summary>World to canvas to window maths of the client (projection 0x14010F580 and the mouse map).</summary>
+/// <summary>World to canvas to window maths of the client (projection 0x140183FD0 and the mouse map).</summary>
 public static class MarkerMath
 {
     public const float CanvasW = 512f, CanvasH = 448f;
@@ -36,7 +36,7 @@ public static class MarkerMath
         return float.IsFinite(cx) && float.IsFinite(cy);
     }
 
-    /// <summary>M at H+0x77C8 belongs to the view at H+0x7788: M column 3 is bit-equal to view column 2 and the view rotation rows are unit length.</summary>
+    /// <summary>M at H+0x7A48 belongs to the view at H+0x7A08: M column 3 is bit-equal to view column 2 and the view rotation rows are unit length.</summary>
     public static bool CameraValid(ReadOnlySpan<float> view, ReadOnlySpan<float> m)
     {
         if (view.Length < 16 || m.Length < 16)
@@ -60,7 +60,7 @@ public static class MarkerMath
     /// <summary>The game's own visibility window for projected labels.</summary>
     public static bool InView(float cx, float cy) => cx > -128f && cx < 640f && cy > -32f && cy < 480f;
 
-    /// <summary>0 original, 1 widescreen, 2 stretch. H+0x52B7 set means widescreen; otherwise settings.xml tells original from stretch.</summary>
+    /// <summary>0 original, 1 widescreen, 2 stretch. H+0x5379 set means widescreen; otherwise settings.xml tells original from stretch.</summary>
     public static int AspectMode(byte widescreenFlag, int fileMode) => widescreenFlag != 0 ? 1 : fileMode == 2 ? 2 : 0;
 
     public static void Viewport(float w, float h, int mode, out float ox, out float oy, out float vw, out float vh)
@@ -102,7 +102,7 @@ public static class MarkerMath
         return p.X >= ox && p.X <= ox + vw && p.Y >= oy && p.Y <= oy + vh;
     }
 
-    /// <summary>Byte offset of town t's row from the facing-point table base (row pick 0x140235630); int.MinValue when out of range.</summary>
+    /// <summary>Byte offset of town t's row from the facing-point table base (row pick 0x1403A1B74); int.MinValue when out of range.</summary>
     public static int ShopRowOffset(int t) => t switch
     {
         >= 0 and <= 3 => 0x30 * t,
@@ -133,15 +133,15 @@ public struct TownStatics
 /// <summary>Picks the game's current interaction target and its canvas point, read-only.</summary>
 public sealed class MarkerSource
 {
-    internal const int H_CardKey = 0x5137, H_NpcLabel = 0x43A8, H_ShopShown = 0x5102, H_ShopType = PromptSource.H_ShopType, H_GateAlpha = 0x50A0;
-    internal const int H_Current = 0x5282, H_FieldAlpha = Gates.Alpha, H_Widescreen = 0x52B7, H_TiKind = 0x70E0;
-    internal const int T_View = 0x7788, T_Area = 0x7A00, T_Height = 0x6638, T_Players = 0x61A0, T_Npcs = 0x6948, T_Own = 0x65E8;
-    internal const int T_GateData = 0x5610, GateSlot = 0x38, GateShapeLen = 21;
-    internal const int BucketStride = 0x2A0, B_Key = 0x10, B_Pose = 0x26C, MaxBuckets = 1024;
-    internal const int NpcStride = 0x1A0, N_Label = 0x170, MaxNpcs = 256;
-    // Chara: own T+0x56A0, remote bucket+0x30 (key + 0x20); Rc<Model> at chara+0xA8 or NPC record+0x108.
-    internal const int T_OwnChara = 0x56A0, B_Chara = 0x30, C_Model = 0xA8, N_Model = 0x108, M_NamePtr = 0x18, M_NameLen = 0x20;
-    internal const int H_OwnTag = 0x5284, H_OwnKey = 0x5285, ModelCache = 8;
+    internal const int H_CardKey = 0x51F7, H_NpcLabel = 0x4458, H_ShopShown = 0x51C2, H_ShopType = PromptSource.H_ShopType, H_GateAlpha = 0x515C;
+    internal const int H_Current = 0x5343, H_FieldAlpha = Gates.Alpha, H_Widescreen = 0x5379, H_TiKind = 0x72F0;
+    internal const int T_View = 0x7A08, T_Area = 0x7C80, T_Height = 0x68B8, T_Players = 0x6420, T_Npcs = 0x6BC8, T_Own = 0x6868;
+    internal const int T_GateData = 0x56D0, GateSlot = 0x38, GateShapeLen = 21;
+    internal const int BucketStride = 0x310, B_Key = 0x10, B_Pose = 0x2DC, MaxBuckets = 1024;
+    internal const int NpcStride = 0x210, N_Label = 0x1E0, MaxNpcs = 256;
+    // Chara: own T+0x5760, remote bucket+0x30 (key + 0x20); Rc<Model> at chara+0x108 or NPC record+0x178.
+    internal const int T_OwnChara = 0x5760, B_Chara = 0x30, C_Model = 0x108, N_Model = 0x178, M_NamePtr = 0x18, M_NameLen = 0x20;
+    internal const int H_OwnTag = 0x5346, H_OwnKey = 0x5347, ModelCache = 8;
     private const int TI = Gates.Info, TI_OnScreen = 0x20, TI_X = 0x24, TI_Y = 0x28, TI_HasSp = 0x34, TI_Investigate = 0x40;
     // Canvas units from the anchor to the marker tip. Town anchors are at head height already.
     internal const float TownLift = 6f, GateRise = 300f, HeadShare = 0.9f, DefaultHeight = 160f;
@@ -149,7 +149,7 @@ public sealed class MarkerSource
     internal const float CrownPad = 8f;
     private const double Quiet = 0.3, Hold = 0.15;
 
-    // 0x141012400: mov rax,rcx; movups xmm0,[rdx+disp32]; movups [rcx+4],xmm0; mov dword [rcx],1; ret.
+    // 0x1410324C0: mov rax,rcx; movups xmm0,[rdx+disp32]; movups [rcx+4],xmm0; mov dword [rcx],1; ret.
     internal static readonly byte[] GateShape = { 0x48, 0x89, 0xC8, 0x0F, 0x10, 0x82, 0, 0, 0, 0, 0x0F, 0x11, 0x41, 0x04, 0xC7, 0x01, 0x01, 0x00, 0x00, 0x00, 0xC3 };
 
     private enum Read { None, Shown, Retry }
@@ -394,7 +394,7 @@ public sealed class MarkerSource
         }
     }
 
-    // T+0x61A0 hashbrown: {ctrl, mask, growth_left, items}; bucket i = ctrl - (i+1)*stride, full when the ctrl byte's top bit is clear.
+    // T+0x6420 hashbrown: {ctrl, mask, growth_left, items}; bucket i = ctrl - (i+1)*stride, full when the ctrl byte's top bit is clear.
     private Read PlayerPose(nint h, ReadOnlySpan<byte> key, out Vector3 p, out nint bucket)
     {
         p = default;
@@ -446,7 +446,7 @@ public sealed class MarkerSource
                && Got(ctrl + (nint)index, _pair.AsSpan(0, 1)) && (_pair[0] & 0x80) == 0;
     }
 
-    // Records at T+0x6948 (count T+0x6950), label pointer +0x170, x/y/z +0x178. Shared labels: the nearest one.
+    // Records at T+0x6BC8 (count T+0x6BD0), label pointer +0x1E0, x/y/z +0x1E8. Shared labels: the nearest one.
     private Read NpcPos(nint h, nint label, out Vector3 p, out nint rec)
     {
         p = default;
@@ -492,7 +492,7 @@ public sealed class MarkerSource
         return float.IsFinite(best) ? Read.Shown : Read.Retry;
     }
 
-    // Provider data T+0x5610, vtable T+0x5618; the getter at [vtable+0x38] is only read and shape-checked, never called.
+    // Provider data T+0x56D0, vtable T+0x56D8; the getter at [vtable+0x38] is only read and shape-checked, never called.
     private Read GatePos(nint h, out Vector3 p)
     {
         p = default;
@@ -575,7 +575,7 @@ public sealed class MarkerSource
         return float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z) && MathF.Abs(v.X) < 1e6f && MathF.Abs(v.Y) < 1e6f && MathF.Abs(v.Z) < 1e6f;
     }
 
-    // Field: the vanilla cursor's own point (TI +0x24/+0x28), drawn only while H+0x5282 is set.
+    // Field: the vanilla cursor's own point (TI +0x24/+0x28), drawn only while H+0x5343 is set.
     private Read Field(nint h, ReadOnlySpan<byte> hud)
     {
         Kind = MarkerKind.None;
@@ -593,7 +593,7 @@ public sealed class MarkerSource
         return Alpha > 0f ? Read.Shown : Read.None;
     }
 
-    /// <summary>S+0x7160 kind 0..5 (enemy, player, NPC, symbol, treasure, spring); other values fall back to the TI flags.</summary>
+    /// <summary>S+0x7370 kind 0..5 (enemy, player, NPC, symbol, treasure, spring); other values fall back to the TI flags.</summary>
     public static MarkerKind FieldKind(bool investigate, bool hasSp, int tiKind) => tiKind switch
     {
         0 => MarkerKind.Enemy,
@@ -618,40 +618,40 @@ internal sealed class MarkerSigs
 {
     // Extract checks: (offset in match, expected i32).
     internal const string CameraSig = "48 8B 8D ?? ?? ?? ?? 0F B6 81 ?? ?? ?? ?? 88 85 ?? ?? ?? ?? 48 8D 91 ?? ?? ?? ?? C6 85 ?? ?? ?? ?? 01 48 8D 8D ?? ?? ?? ?? 48 89 95 ?? ?? ?? ??";
-    internal const string AreaSig = "41 8B B6 ?? ?? ?? ?? 66 89 B5 ?? ?? ?? ?? FF CE 66 83 FE 05 76 ?? 48 8D 85 ?? ?? ?? ?? 48 89 85 ?? ?? ?? ?? 48 8D 05 ?? ?? ?? ?? 48 89 85 ?? ?? ?? ??";
-    internal const string HeightSig = "48 8B 85 ?? ?? ?? ?? 0F 10 00 0F 10 48 10 0F 10 50 20 0F 10 58 30 0F 29 9D ?? ?? ?? ?? 0F 29 95 ?? ?? ?? ?? 0F 29 8D ?? ?? ?? ?? 0F 29 85 ?? ?? ?? ?? 49 8D 86 ?? ?? ?? ??";
-    internal const string PlayerMapSig = "49 8B 80 ?? ?? ?? ?? 49 8B 88 ?? ?? ?? ?? 48 8D 4C 08 01 66 0F 6F 00 66 0F D7 D0 F7 D2 66 89 95 ?? ?? ?? ?? 48 89 85 ?? ?? ?? ?? 48 83 C0 10 48 89 85 ?? ?? ?? ?? 48 89 8D ?? ?? ?? ?? 49 8B 80 ?? ?? ?? ?? 48 89 85 ?? ?? ?? ?? 4C 89 85 ?? ?? ?? ?? 4C 89 85 ?? ?? ?? ?? C6 85 ?? ?? ?? ?? 01 48 8D 8D ?? ?? ?? ?? 48 8D 95 ?? ?? ?? ?? E8 ?? ?? ?? ??";
-    internal const string NpcListSig = "49 8B 86 ?? ?? ?? ?? 48 85 C0 0F 84 ?? ?? ?? ?? 45 89 FC 49 8B 9E ?? ?? ?? ?? 48 69 F0 A0 01 00 00 31 FF F3 44 0F 10 1D ?? ?? ?? ??";
-    internal const string NpcLabelSig = "48 8B BF ?? ?? ?? ?? 49 8D 86 ?? ?? ?? ?? 48 89 85 ?? ?? ?? ?? 45 84 FF 0F 85 ?? ?? ?? ?? E9 ?? ?? ?? ??";
-    internal const string NpcPosSig = "41 8B 96 ?? ?? ?? ?? F3 41 0F 10 B6 ?? ?? ?? ?? 8B 8B ?? ?? ?? ?? 41 B0 01 E8 ?? ?? ?? ?? 25 FF FF FF 7F 66 0F 6E C0 44 0F 2E D8 72 ?? 8B 8B ?? ?? ?? ?? 41 8B 96 ?? ?? ?? ?? 41 B0 01";
-    internal const string GruntyLabelSig = "F3 0F 10 0D ?? ?? ?? ?? 0F 2E C8 72 ?? 48 8D 3D ?? ?? ?? ?? 31 C0 41 F6 86 ?? ?? ?? ?? 01 B9 00 00 00 00 48 0F 44 CF 48 85 FF 48 0F 44 CF 49 89 8E ?? ?? ?? ?? 41 80 BE ?? ?? ?? ?? 02";
-    internal const string GruntyPosSig = "41 8B 96 ?? ?? ?? ?? F3 41 0F 10 B6 ?? ?? ?? ?? B9 ?? ?? ?? ?? 41 B0 01 E8 ?? ?? ?? ?? 25 FF FF FF 7F 66 0F 6E C0 F3 44 0F 10 0D ?? ?? ?? ?? 44 0F 2E C8 0F 82 ?? ?? ?? ?? 41 8B 96 ?? ?? ?? ?? B9 ?? ?? ?? ?? 41 B0 01 E8 ?? ?? ?? ?? 89 C6 41 8B 96 ?? ?? ?? ?? B9 ?? ?? ?? ?? 41 B0 01";
+    internal const string AreaSig = "41 8B B7 ?? ?? ?? ?? 66 89 B5 ?? ?? ?? ?? FF CE 66 83 FE 05 76 ?? 48 8D 85 ?? ?? ?? ?? 48 89 85 ?? ?? ?? ?? 48 8D 05 ?? ?? ?? ?? 48 89 85 ?? ?? ?? ??";
+    internal const string HeightSig = "48 8B 85 ?? ?? ?? ?? 0F 10 00 0F 10 48 10 0F 10 50 20 0F 10 58 30 0F 29 9D ?? ?? ?? ?? 0F 29 95 ?? ?? ?? ?? 0F 29 8D ?? ?? ?? ?? 0F 29 85 ?? ?? ?? ?? 49 8D 87 ?? ?? ?? ??";
+    internal const string PlayerMapSig = "49 8B 80 ?? ?? ?? ?? 49 8B 88 ?? ?? ?? ?? 48 01 C1 48 FF C1 66 0F 6F 00 66 0F D7 D0 F7 D2 66 89 95 ?? ?? ?? ?? 48 89 85 ?? ?? ?? ?? 48 83 C0 10 48 89 85 ?? ?? ?? ?? 48 89 8D ?? ?? ?? ?? 49 8B 80 ?? ?? ?? ?? 48 89 85 ?? ?? ?? ?? 4C 89 85 ?? ?? ?? ?? 4C 89 85 ?? ?? ?? ?? C6 85 ?? ?? ?? ?? 01 48 8D 8D ?? ?? ?? ?? 48 8D 95 ?? ?? ?? ?? E8 ?? ?? ?? ??";
+    internal const string NpcListSig = "49 8B 87 ?? ?? ?? ?? 48 85 C0 0F 84 ?? ?? ?? ?? 89 B5 ?? ?? ?? ?? 49 8B 9F ?? ?? ?? ?? 48 69 F0 10 02 00 00 31 FF F3 44 0F 10 1D ?? ?? ?? ??";
+    internal const string NpcLabelSig = "48 8B BF ?? ?? ?? ?? 8B B5 ?? ?? ?? ?? 49 8D 87 ?? ?? ?? ?? 48 89 85 ?? ?? ?? ?? 45 84 ED 0F 85 ?? ?? ?? ??";
+    internal const string NpcPosSig = "41 8B 97 ?? ?? ?? ?? F3 41 0F 10 B7 ?? ?? ?? ?? 8B 8B ?? ?? ?? ?? 41 B0 01 E8 ?? ?? ?? ?? 25 FF FF FF 7F 66 0F 6E C0 44 0F 2E D8 72 ?? 8B 8B ?? ?? ?? ?? 41 8B 97 ?? ?? ?? ?? 41 B0 01";
+    internal const string GruntyLabelSig = "F3 0F 10 0D ?? ?? ?? ?? 0F 2E C8 72 ?? 48 8D 3D ?? ?? ?? ?? 31 C0 41 F6 87 ?? ?? ?? ?? 01 B9 00 00 00 00 48 0F 44 CF 48 85 FF 48 0F 44 CF 49 89 8F ?? ?? ?? ?? 41 80 BF ?? ?? ?? ?? 02";
+    internal const string GruntyPosSig = "41 8B 97 ?? ?? ?? ?? F3 41 0F 10 B7 ?? ?? ?? ?? B9 ?? ?? ?? ?? 41 B0 01 E8 ?? ?? ?? ?? 25 FF FF FF 7F 66 0F 6E C0 F3 44 0F 10 0D ?? ?? ?? ?? 44 0F 2E C8 0F 82 ?? ?? ?? ?? 41 8B 97 ?? ?? ?? ?? B9 ?? ?? ?? ?? 41 B0 01 E8 ?? ?? ?? ?? 89 F3 89 C6 41 8B 97 ?? ?? ?? ?? B9 ?? ?? ?? ?? 41 B0 01";
     internal const string ShopSig = "89 ?? C1 E0 04 48 8D 04 40 48 8D 0D ?? ?? ?? ?? 48 01 C1 48 89 8D ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? 48 01 C1 48 89 8D ?? ?? ?? ??";
-    internal const string GateSig = "49 8B 96 ?? ?? ?? ?? 49 8B 86 ?? ?? ?? ?? 48 8D 8D ?? ?? ?? ?? FF 50 38 83 BD ?? ?? ?? ?? 01 75 ?? F3 41 0F 10 BE ?? ?? ?? ?? F2 0F 10 B5 ?? ?? ?? ?? F2 41 0F 10 86 ?? ?? ?? ??";
+    internal const string GateSig = "49 8B 97 ?? ?? ?? ?? 49 8B 87 ?? ?? ?? ?? 48 8D 8D ?? ?? ?? ?? FF 50 38 83 BD ?? ?? ?? ?? 01 75 ?? F3 41 0F 10 BF ?? ?? ?? ?? F2 0F 10 B5 ?? ?? ?? ?? F2 41 0F 10 87 ?? ?? ?? ??";
     internal const string ModelSig = "48 8B 86 ?? ?? ?? ?? 48 8B 50 ?? 4C 8B 40 ?? 48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8B 85 ?? ?? ?? ?? 0F 10 85";
-    internal const string OwnCharaSig = "4C 89 EA 48 81 C2 ?? ?? ?? ?? 44 88 BD ?? ?? ?? ?? 44 88 BD ?? ?? ?? ?? 48 8D 4D ?? 4C 8B 85 ?? ?? ?? ?? 41 89 C1 E8";
-    internal const string RemoteCharaSig = "41 3B 86 ?? ?? ?? ?? 0F 94 C0 0F 98 C1 08 C1 0F 85 ?? ?? ?? ?? 49 8D 56 ?? 44 0F B6 8D ?? ?? ?? ?? 48 8D 8D ?? ?? ?? ?? E8";
-    internal const string NpcModelSig = "49 8B 87 ?? ?? ?? ?? 49 8B 8F ?? ?? ?? ?? 48 8B 49 10 48 8B 90 ?? ?? ?? ?? 48 39 D1 0F 83";
-    // Shop table: lea rcx,[rip+disp] with disp at 12, instruction end 16. Grunty label: disp at 16, end 20; position immediates at 91/68/19.
-    internal const int ShopDispAt = 12, ShopEnd = 16, GruntyDispAt = 16, GruntyEnd = 20, GruntyX = 87, GruntyY = 65, GruntyZ = 17;
+    internal const string OwnCharaSig = "4C 89 EA 48 81 C2 ?? ?? ?? ?? 44 88 BD ?? ?? ?? ?? 44 88 BD ?? ?? ?? ?? 48 8D 8D ?? ?? ?? ?? 49 89 D8 41 89 C1 E8";
+    internal const string RemoteCharaSig = "41 3B 86 ?? ?? ?? ?? 0F 94 C0 0F 98 C2 08 C2 0F 85 ?? ?? ?? ?? 49 8D 7E ?? 44 0F B6 8D ?? ?? ?? ?? 48 89 FA 4C 8B 85 ?? ?? ?? ?? E8";
+    internal const string NpcModelSig = "49 8B 84 24 ?? ?? ?? ?? 49 8B 8C 24 ?? ?? ?? ?? 48 8B 49 10 48 8B 90 ?? ?? ?? ?? 48 39 D1 0F 83";
+    // Shop table: lea rcx,[rip+disp] with disp at 12, instruction end 16. Grunty label: disp at 16, end 20; position immediates at 89/65/17.
+    internal const int ShopDispAt = 12, ShopEnd = 16, GruntyDispAt = 16, GruntyEnd = 20, GruntyX = 89, GruntyY = 65, GruntyZ = 17;
 
     internal static readonly (string Id, string Pattern, (int At, int Want)[] Checks)[] All =
     {
         ("partyhud-marker-camera", CameraSig, new[] { (23, MarkerSource.T_View + 0x40), (10, MarkerSource.H_Widescreen) }),
         ("partyhud-marker-area", AreaSig, new[] { (3, MarkerSource.T_Area) }),
         ("partyhud-marker-height", HeightSig, new[] { (53, MarkerSource.T_Height) }),
-        ("partyhud-marker-players", PlayerMapSig, new[] { (3, MarkerSource.T_Players), (10, MarkerSource.T_Players + 8), (64, MarkerSource.T_Players + 0x18) }),
-        ("partyhud-marker-npcs", NpcListSig, new[] { (3, MarkerSource.T_Npcs + 8), (22, MarkerSource.T_Npcs) }),
+        ("partyhud-marker-players", PlayerMapSig, new[] { (3, MarkerSource.T_Players), (10, MarkerSource.T_Players + 8), (65, MarkerSource.T_Players + 0x18) }),
+        ("partyhud-marker-npcs", NpcListSig, new[] { (3, MarkerSource.T_Npcs + 8), (25, MarkerSource.T_Npcs) }),
         ("partyhud-marker-npclabel", NpcLabelSig, new[] { (3, MarkerSource.N_Label) }),
         ("partyhud-marker-npcpos", NpcPosSig, new[] { (18, MarkerSource.N_Label + 0x10), (47, MarkerSource.N_Label + 0xC), (3, MarkerSource.T_Own + 8), (54, MarkerSource.T_Own + 4) }),
         ("partyhud-marker-gruntylabel", GruntyLabelSig, new[] { (25, Gates.HudUp), (49, MarkerSource.H_NpcLabel) }),
-        ("partyhud-marker-gruntypos", GruntyPosSig, new[] { (3, MarkerSource.T_Own + 8), (60, MarkerSource.T_Own + 4), (82, MarkerSource.T_Own) }),
+        ("partyhud-marker-gruntypos", GruntyPosSig, new[] { (3, MarkerSource.T_Own + 8), (60, MarkerSource.T_Own + 4), (84, MarkerSource.T_Own) }),
         ("partyhud-marker-shops", ShopSig, Array.Empty<(int, int)>()),
         ("partyhud-marker-gate", GateSig, new[] { (3, MarkerSource.T_GateData), (10, MarkerSource.T_GateData + 8) }),
         ("partyhud-marker-model", ModelSig, new[] { (3, MarkerSource.C_Model) }),
         ("partyhud-marker-ownchara", OwnCharaSig, new[] { (6, MarkerSource.T_OwnChara) }),
         ("partyhud-marker-remotechara", RemoteCharaSig, Array.Empty<(int, int)>()),
-        ("partyhud-marker-npcmodel", NpcModelSig, new[] { (3, MarkerSource.N_Model) }),
+        ("partyhud-marker-npcmodel", NpcModelSig, new[] { (4, MarkerSource.N_Model) }),
     };
 
     // disp8 checks: (signature id, offset in match, expected byte).

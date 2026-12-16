@@ -5,35 +5,35 @@ namespace PartyHud;
 /// <summary>Switches the game's own target window, town player card and its menu, and interaction prompts off while the plates run.</summary>
 internal sealed class TargetPatches : IDisposable
 {
-    // Target window wrapper 0x14078E190: void, every caller ignores rax, so a ret at entry skips only the drawing.
+    // Target window wrapper 0x1407F5370: void, every caller ignores rax, so a ret at entry skips only the drawing.
     private const string WindowSig = "?? 41 57 41 56 56 57 53 48 81 EC A8 00 00 00 48 8D AC 24 80 00 00 00 0F 29 75 10 48 C7 45 08 FE FF FF FF 44 89 CF 4C 89 C6 48 89 D3 49 89 CE";
-    // Window body 0x14078E340, the expected target of the card call.
-    private const string BodySig = "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 68 03 00 00 48 8D AC 24 80 00 00 00 44 0F 29 85 D0 02 00 00 0F 29 BD C0 02 00 00 0F 29 B5 B0 02 00 00 48 C7 85 A8 02 00 00 FE FF FF FF 45 89 CC";
-    // Card body call at match + 40 (0x1406CCBC2) in player_interaction, followed by a nop at +5. The ": Interact" prompt stays.
+    // Window body 0x1407F5520, the expected target of the card call.
+    private const string BodySig = "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ?? ?? 00 00 48 8D AC 24 80 00 00 00 44 0F 29 85 ?? ?? 00 00 0F 29 BD ?? ?? 00 00 0F 29 B5 ?? ?? 00 00 48 C7 85 ?? ?? 00 00 FE FF FF FF 45 89 CE 4D 89 C5 49 89 D4 48 89 8D ?? ?? 00 00 0F B6 5A 3B 80 FB 06 0F 92 C0 22 42 3A";
+    // Card body call at match + 40 (0x1406EF6A0) in player_interaction, followed by a nop at +5. The ": Interact" prompt stays.
     // disp32@2 is the HUD-up byte.
     internal const string CardSig = "80 BB ?? ?? ?? ?? 00 75 ?? 48 8D 87 ?? ?? ?? ?? 48 89 44 24 20 48 8D 95 ?? ?? ?? ?? 48 89 F9 49 89 F0 41 B9 80 00 00 00 E8 ?? ?? ?? ?? 90";
-    // Talk card 0x1406D7C20: void, called only by the shop and NPC prompts.
+    // Talk card 0x1406FA710: void, called only by the shop and NPC prompts.
     private const string TalkSig = "?? 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 38 01 00 00 48 8D AC 24 80 00 00 00 0F 29 B5 A0 00 00 00 48 C7 85 98 00 00 00 FE FF FF FF 4C 89 CE 4C 89 C7 0F 28 F1 89 CB";
-    // Chaos Gate card 0x140666390: void; also its banner over the warp menu. The bool gate 0x14022B510 is never patched.
+    // Chaos Gate card 0x140688AE0: void; also its banner over the warp menu. The bool gate 0x140397650 is never patched.
     private const string GateSig = "?? 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 18 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 90 00 00 00 FE FF FF FF 4C 89 C6 48 89 D3 48 89 CF";
-    // player_interaction prompt state: "(button)" via 0x14078B1B0 into a local draw list, then ": Interact" via
-    // 0x1406E1150 with a borrowed .rdata string. Neither result is used and a nop follows each call.
+    // player_interaction prompt state: "(button)" via 0x1407EA370 into a local draw list, then ": Interact" via
+    // 0x140703D40 with a borrowed .rdata string. Neither result is used and a nop follows each call.
     private const string GlyphCallSig = "0F B6 87 ?? ?? ?? ?? 8D 14 40 44 8B 83 ?? ?? ?? ?? 4C 8D 75 C0 4C 89 F1 41 B9 02 00 00 00 E8 ?? ?? ?? ?? 90";
     private const string TextCallSig = "48 8D 05 ?? ?? ?? ?? 48 89 44 24 28 C7 44 24 38 80 80 80 00 48 C7 44 24 30 0A 00 00 00 C7 44 24 20 00 00 28 43 F3 0F 10 1D ?? ?? ?? ?? 48 89 F9 48 89 F2 41 B8 80 00 00 00 E8 ?? ?? ?? ?? 90";
     private const string GlyphFnSig = "41 57 41 56 41 55 41 54 56 57 55 53 48 81 EC 88 00 00 00 0F 29 74 24 70 44 89 C0 89 D7 41 83 F9 02 BA 18 00 00 00 41 B8 30 00 00 00";
     private const string TextFnSig = "55 56 57 53 48 81 EC D8 00 00 00 48 8D AC 24 80 00 00 00 0F 29 75 40 48 C7 45 38 FE FF FF FF 0F 28 F3 44 89 C3 48 89 D6 48 89 CF 41 B8 00 20 00 00 BA 08 00 00 00";
-    // Screen-space target cursor 0x140790520 (field brackets and centre mark): void, a nop follows every call.
+    // Screen-space target cursor 0x1407F7820 (field brackets and centre mark): void, a nop follows every call.
     private const string CursorSig = "?? 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 88 01 00 00 48 8D AC 24 80 00 00 00 44 0F 29 8D F0 00 00 00 44 0F 29 85 E0 00 00 00 0F 29 BD D0 00 00 00 0F 29 B5 C0 00 00 00 48 C7 85 B8 00 00 00 FE FF FF FF 0F 28 F3";
     // The glyph jmp sits on the call; the mov before it straddles an 8-byte block.
     private const int CardCallOffset = 40, GlyphJumpOffset = 30, GlyphCallOffset = 30, TextCallOffset = 57;
-    // player_interaction menu state (0x1406CCEBD..0x1406CD06B): row labels, cursor flush, card body, frame flush. Each call is
-    // void with a nop after it. The cursor builder call 0x1406CCEDA must keep running: it owns the H+0x3738 block and its list.
+    // player_interaction menu state (0x1406EF99B..0x1406EFB4B): row labels, cursor flush, card body, frame flush. Each call is
+    // void with a nop after it. The cursor builder call 0x1406EF9B8 must keep running: it owns the H+0x37E8 block and its list.
     internal const string MenuTextCallSig = "80 7C 05 ?? FF 0F 10 4C 05 ?? B8 80 80 80 FF 41 0F 44 C6 89 44 24 38 0F 11 4C 24 28 F3 0F 11 44 24 20 48 89 F9 48 89 F2 41 89 D8 0F 28 DE E8 ?? ?? ?? ?? 90";
     internal const string MenuCursorFlushSig = "48 8B 8D ?? ?? ?? ?? 48 8B 95 ?? ?? ?? ?? C7 44 24 20 00 00 80 3F 49 89 F8 49 89 F1 E8 ?? ?? ?? ?? 90 48 8D 87 ?? ?? ?? ?? 48 89 44 24 20";
     internal const string MenuBodyCallSig = "48 8D 87 ?? ?? ?? ?? 48 89 44 24 20 48 8D 95 ?? ?? ?? ?? 48 89 F9 49 89 F0 41 B9 80 00 00 00 E8 ?? ?? ?? ?? 90 48 8D 8D ?? ?? ?? ?? 41 B9 ?? ?? ?? ?? 31 D2 E8";
-    // Anchored on the frame's conversion call: the same flush shape also sits twice in 0x140697E90.
+    // Anchored on the frame's conversion call: the same flush shape also sits twice in 0x1406BAB60.
     internal const string MenuFrameFlushSig = "48 8D 95 ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8B 8D ?? ?? ?? ?? 48 8B 95 ?? ?? ?? ?? C7 44 24 20 00 00 80 3F 49 89 F8 49 89 F1 E8 ?? ?? ?? ?? 90";
-    // Flush wrapper 0x1407A5410 (empty-list exit, transform setup, tail call to the sprite flush), the target of both flush calls.
+    // Flush wrapper 0x1407F2BE0 (empty-list exit, transform setup, tail call to the sprite flush), the target of both flush calls.
     internal const string FlushWrapFnSig = "41 57 41 56 56 57 55 53 48 83 EC 68 0F 29 74 24 50 48 85 D2 0F 84 ?? ?? ?? ?? 4C 89 CE 4C 89 C7 48 89 D3 49 89 CE";
     internal const int MenuTextCallOffset = 46, MenuCursorFlushOffset = 28, MenuBodyCallOffset = 31, MenuFrameFlushOffset = 41;
 

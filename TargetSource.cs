@@ -26,10 +26,10 @@ public sealed class TargetSource
     private const int T_Cap = 0x00, T_Ptr = 0x08, T_Len = 0x10, T_Cond = 0x18, T_Hp = 0x2C, T_MaxHp = 0x30, T_HasSp = 0x34, T_Sp = 0x36, T_MaxSp = 0x38;
     private const int T_ElemOn = 0x3A, T_Elem = 0x3B, T_Tol = 0x3C, T_TolIdx = 0x3D, T_Investigate = 0x40, T_Anim = 0x41;
 
-    // Town card: H+0x5136 Option tag + 16-byte player id; list {cap, ptr, len} at H+0xC78, 0xA8-byte entries.
-    // The profile view matches the menu's own id at H+0x3720 instead.
-    internal const int H_CardTag = 0x5136, H_List = 0xC78;
-    private const int H_ProfileId = 0x3720;
+    // Town card: H+0x51F6 Option tag + 16-byte player id; list {cap, ptr, len} at H+0xC78, 0xA8-byte entries.
+    // The profile view matches the menu's own id at H+0x37D0 instead.
+    internal const int H_CardTag = 0x51F6, H_List = 0xC78;
+    private const int H_ProfileId = 0x37D0;
     private const int Stride = 0xA8, MaxPlayers = 128;
     private const int P_Ptr = 0x08, P_Len = 0x10, P_IdLo = 0x18, P_IdHi = 0x20, P_Hp = 0x28, P_MaxHp = 0x2A, P_Sp = 0x2C, P_MaxSp = 0x2E, P_Cond = 0x30, P_Eligible = 0x54;
 
@@ -87,7 +87,7 @@ public sealed class TargetSource
         if (scan == Read.Shown)
         {
             CardEligible = (_entries[at + P_Eligible] & 1) != 0;
-            // Menu state: town root order (prompt chain free); the menu draws its card without the H+0x5147 test.
+            // Menu state: town root order (prompt chain free); the menu draws its card without the H+0x5207 test.
             var shown = PlayerMenu ? Gates.ChainFree(hud, false) : Gates.CardShown(hud);
             card = shown ? ReadCard(h, hud, at, PlayerMenu) : Read.None;
         }
@@ -192,7 +192,7 @@ public sealed class TargetSource
         return t < 4 ? t * 32 : t < 24 ? 0x80 : (t ^ 0x1F) * 16;
     }
 
-    // player_interaction 0x1406CC600: early exits, then the list match. Shown = an eligible matching entry at byte offset at,
+    // player_interaction 0x1406EF0D0: early exits, then the list match. Shown = an eligible matching entry at byte offset at,
     // in the menu (state 0) or prompt (state 2) state; PlayerMenu tells the menu state.
     private Read ScanCard(ReadOnlySpan<byte> hud, out int at)
     {
@@ -217,13 +217,13 @@ public sealed class TargetSource
         var entries = _entries.AsSpan(0, bytes);
         if (profile)
         {
-            // 0x1406CC661: the game draws its profile view (0x1406AD5A0) and returns true.
+            // 0x1406EF131: the game draws its profile view (0x1406D02F0) and returns true.
             if (FindEntry(entries, hud.Slice(H_ProfileId, 16)) >= 0)
             {
                 PlayerMenu = true;
                 return Read.None;
             }
-            // Otherwise state 1 falls into the menu path for H+0x5137, which is not mirrored.
+            // Otherwise state 1 falls into the menu path for H+0x51F7, which is not mirrored.
             return Gates.U8(hud, H_CardTag) == 1 && FindEntry(entries, hud.Slice(H_CardTag + 1, 16)) >= 0 ? Read.Bad : Read.None;
         }
         at = FindEntry(entries, hud.Slice(H_CardTag + 1, 16));
@@ -234,7 +234,7 @@ public sealed class TargetSource
         return Read.Shown;
     }
 
-    // Menu state with H+0x5147 set and a player in H+0x27A0: the game clones the HUD target over the card (0x1406CC930).
+    // Menu state with H+0x5207 set and a player in H+0x27A0: the game clones the HUD target over the card (0x1406EF40E).
     private Read ReadCard(nint h, ReadOnlySpan<byte> hud, int at, bool menu)
     {
         if (menu && Gates.U8(hud, Gates.HudUp) != 0 && I64(hud, H_Info) != -1 && BinaryPrimitives.ReadUInt16LittleEndian(hud[(H_Info + T_HasSp)..]) != 0)
